@@ -199,6 +199,11 @@
           </label>
           <button type="button" class="btn primary" data-act="store-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜索</button>
           <button type="button" class="btn" data-act="store-check-updates" id="checkUpdatesBtn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>检查更新</button>
+          <select id="modpackSource" title="整合包来源" style="width:110px">
+            <option value="modrinth">Modrinth</option>
+            <option value="curseforge">CurseForge</option>
+            <option value="ftb">FTB</option>
+          </select>
           <input id="modpackInput" type="text" placeholder="输入整合包 slug 安装" style="width:200px" />
           <button type="button" class="btn" data-act="store-install-modpack" id="installModpackBtn">安装整合包</button>
         </div>
@@ -580,6 +585,57 @@
             <button type="button" class="btn sm" data-act="server-list-refresh">刷新</button>
           </div>
           <div id="serverList" class="server-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">免端口转发隧道</span>
+            <span class="muted">无需管理员，SSH 隧道自动暴露公网地址</span>
+          </div>
+          <div class="field">
+            <label>本地端口</label>
+            <input id="tunnelPort" type="number" value="25565" min="1" max="65535" />
+          </div>
+          <div class="field-row">
+            <button type="button" class="btn primary" data-act="tunnel-start">启动隧道</button>
+            <button type="button" class="btn ghost" data-act="tunnel-stop">停止</button>
+            <span id="tunnelUrl" class="muted"></span>
+          </div>
+          <pre id="tunnelLog" class="srv-console" style="max-height:120px"></pre>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">服务器浏览器</span>
+            <button type="button" class="btn sm" data-act="serverbrowser-refresh">刷新</button>
+          </div>
+          <div id="serverBrowserList" class="server-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">世界管理</span>
+            <button type="button" class="btn sm" data-act="world-refresh">刷新</button>
+          </div>
+          <div id="worldList" class="server-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">截图</span>
+            <button type="button" class="btn sm" data-act="screenshot-refresh">刷新</button>
+          </div>
+          <div id="screenshotList" class="server-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">数据包</span>
+            <button type="button" class="btn sm" data-act="datapack-refresh">刷新</button>
+          </div>
+          <div id="datapackList" class="server-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">插件</span>
+            <button type="button" class="btn sm" data-act="plugin-refresh">刷新</button>
+          </div>
+          <div id="pluginList" class="server-list"></div>
         </div>
       </section>
 

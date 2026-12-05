@@ -1773,22 +1773,23 @@ tun device error  err=rust tun error Failed to create adapter</pre>
     }
   }
 
-  /* ---------------- Modpack 安装 ---------------- */
+  /* ---------------- Modpack 安装（支持 Modrinth / CurseForge / FTB） ---------------- */
   async function doInstallModpack() {
     if (!hasElectron) { toast('演示模式无法安装整合包'); return; }
     if (!gameDir()) { toast('请先设置游戏目录'); return; }
     const slug = ($('#modpackInput').value || '').trim();
     if (!slug) { toast('请输入整合包 slug'); return; }
+    const source = ($('#modpackSource') ? $('#modpackSource').value : 'modrinth') || 'modrinth';
     const btn = $('#installModpackBtn');
     btn.disabled = true;
     btn.textContent = '安装中…';
     try {
       const r = await L.storeInstallModpack({
-        slug, gameDir: gameDir(),
+        slug, source, gameDir: gameDir(),
         mc: $('#storeMc').value || '', loader: $('#storeLoader').value || ''
       });
-      toast(`整合包「${r.name}」安装完成（${r.installed}/${r.total}）`);
-      appendLog('info', `整合包 ${r.name} v${r.version} 安装完成`);
+      toast(`整合包「${r.name || slug}」安装完成`);
+      appendLog('info', `整合包 ${r.name || slug}（${source}）安装完成`);
       $('#modpackInput').value = '';
     } catch (e) {
       toast('安装失败：' + (e.message || e));
@@ -3328,6 +3329,38 @@ tun device error  err=rust tun error Failed to create adapter</pre>
       /* 服务器管理 */
       case 'server-list-refresh': renderServerList(); break;
       case 'srv-open-dir': if (hasElectron && L.open) L.open(id); break;
+
+      /* 免端口转发隧道 */
+      case 'tunnel-start': doTunnelStart(); break;
+      case 'tunnel-stop': doTunnelStop(); break;
+
+      /* 服务器浏览器 */
+      case 'serverbrowser-refresh': renderServerBrowser(); break;
+
+      /* 世界管理 */
+      case 'world-refresh': renderWorldList(); break;
+
+      /* 截图 */
+      case 'screenshot-refresh': renderScreenshots(); break;
+
+      /* 数据包 */
+      case 'datapack-refresh': renderDatapacks(); break;
+
+      /* 插件 */
+      case 'plugin-refresh': renderPlugins(); break;
+
+      /* 世界管理操作 */
+      case 'world-open': doWorldOpen(id); break;
+      case 'world-delete': doWorldDelete(id); break;
+
+      /* 截图操作 */
+      case 'screenshot-open': doScreenshotOpen(id); break;
+
+      /* 数据包操作 */
+      case 'datapack-delete': doDatapackDelete(id); break;
+
+      /* 插件操作 */
+      case 'plugin-delete': doPluginDelete(id); break;
     }
   });
 
@@ -3732,4 +3765,118 @@ tun device error  err=rust tun error Failed to create adapter</pre>
     $('#launchText').textContent = '启动游戏';
     $('#progress').classList.remove('show');
   }
+
+  /* ---------------- 免端口转发隧道 ---------------- */
+  async function doTunnelStart() {
+    if (!hasElectron || !L.tunnelStart) return;
+    const port = parseInt($('#tunnelPort')?.value || '25565', 10);
+    appendLog('info', '正在启动免端口转发隧道…');
+    try {
+      const result = await L.tunnelStart({ port });
+      if (result && result.ok) {
+        appendLog('info', '隧道已启动');
+        if (result.url) $('#tunnelUrl').textContent = result.url;
+      } else {
+        appendLog('warn', '隧道启动失败：' + (result?.error || '未知'));
+      }
+    } catch (e) { appendLog('error', '隧道启动失败：' + e.message); }
+  }
+  async function doTunnelStop() {
+    if (!hasElectron || !L.tunnelStop) return;
+    try { await L.tunnelStop(); appendLog('info', '隧道已停止'); $('#tunnelUrl').textContent = ''; }
+    catch (e) { appendLog('error', '隧道停止失败：' + e.message); }
+  }
+
+  /* ---------------- 服务器浏览器 ---------------- */
+  async function renderServerBrowser() {
+    if (!hasElectron || !L.serverBrowserList) return;
+    const el = $('#serverBrowserList'); if (!el) return;
+    el.innerHTML = '<div class="muted">正在加载…</div>';
+    try {
+      const r = await L.serverBrowserList();
+      if (!r || !r.servers || !r.servers.length) { el.innerHTML = '<div class="muted">暂无服务器数据</div>'; return; }
+      el.innerHTML = r.servers.map((s) => `<div class="server-item"><span class="server-name">${esc(s.name || s.host || '未知')}</span><span class="muted">${esc(s.host || '')}:${esc(s.port || '25565')}</span></div>`).join('');
+    } catch (e) { el.innerHTML = '<div class="muted">加载失败</div>'; }
+  }
+
+  /* ---------------- 世界管理 ---------------- */
+  async function renderWorldList() {
+    if (!hasElectron || !L.worldList) return;
+    const el = $('#worldList'); if (!el) return;
+    el.innerHTML = '<div class="muted">正在加载…</div>';
+    try {
+      const r = await L.worldList({ gameDir: gameDir() });
+      if (!r || !r.worlds || !r.worlds.length) { el.innerHTML = '<div class="muted">暂无世界</div>'; return; }
+      el.innerHTML = r.worlds.map((w) => `<div class="server-item"><span class="server-name">${esc(w.name)}</span><span class="muted">${w.regions} 个区块</span><button class="btn sm ghost" data-act="world-open" data-id="${esc(w.name)}">备份</button><button class="btn sm danger" data-act="world-delete" data-id="${esc(w.name)}">删除</button></div>`).join('');
+    } catch (e) { el.innerHTML = '<div class="muted">加载失败</div>'; }
+  }
+
+  /* ---------------- 截图 ---------------- */
+  async function renderScreenshots() {
+    if (!hasElectron || !L.screenshotList) return;
+    const el = $('#screenshotList'); if (!el) return;
+    el.innerHTML = '<div class="muted">正在加载…</div>';
+    try {
+      const r = await L.screenshotList({ gameDir: gameDir() });
+      if (!r || !r.screenshots || !r.screenshots.length) { el.innerHTML = '<div class="muted">暂无截图</div>'; return; }
+      el.innerHTML = r.screenshots.map((s) => `<div class="server-item"><span class="server-name">${esc(s.name)}</span><button class="btn sm" data-act="screenshot-open" data-id="${esc(s.name)}">打开</button></div>`).join('');
+    } catch (e) { el.innerHTML = '<div class="muted">加载失败</div>'; }
+  }
+
+  /* ---------------- 数据包 ---------------- */
+  async function renderDatapacks() {
+    if (!hasElectron || !L.datapackList) return;
+    const el = $('#datapackList'); if (!el) return;
+    el.innerHTML = '<div class="muted">正在加载…</div>';
+    try {
+      const r = await L.datapackList({ gameDir: gameDir() });
+      if (!r || !r.datapacks || !r.datapacks.length) { el.innerHTML = '<div class="muted">暂无数据包</div>'; return; }
+      el.innerHTML = r.datapacks.map((d) => `<div class="server-item"><span class="server-name">${esc(d.name)}</span><button class="btn sm danger" data-act="datapack-delete" data-id="${esc(d.name)}">删除</button></div>`).join('');
+    } catch (e) { el.innerHTML = '<div class="muted">加载失败</div>'; }
+  }
+
+  /* ---------------- 插件 ---------------- */
+  async function renderPlugins() {
+    if (!hasElectron || !L.pluginList) return;
+    const el = $('#pluginList'); if (!el) return;
+    el.innerHTML = '<div class="muted">正在加载…</div>';
+    try {
+      const r = await L.pluginList({ gameDir: gameDir() });
+      if (!r || !r.plugins || !r.plugins.length) { el.innerHTML = '<div class="muted">暂无插件</div>'; return; }
+      el.innerHTML = r.plugins.map((p) => `<div class="server-item"><span class="server-name">${esc(p.name)}</span><button class="btn sm danger" data-act="plugin-delete" data-id="${esc(p.name)}">删除</button></div>`).join('');
+    } catch (e) { el.innerHTML = '<div class="muted">加载失败</div>'; }
+  }
+
+  /* ---------------- 操作函数 ---------------- */
+  async function doWorldOpen(name) {
+    if (!hasElectron || !L.worldOpen) return;
+    try { const r = await L.worldOpen({ gameDir: gameDir(), name }); if (r.ok) appendLog('info', `世界 ${name} 已备份`); else appendLog('warn', r.error || '备份失败'); }
+    catch (e) { appendLog('error', '备份失败：' + e.message); }
+  }
+  async function doWorldDelete(name) {
+    if (!hasElectron || !L.worldDelete) return;
+    if (!confirm(`确定删除世界「${name}」？此操作不可恢复。`)) return;
+    try { const r = await L.worldDelete({ gameDir: gameDir(), name }); if (r.ok) { appendLog('info', `世界 ${name} 已删除`); renderWorldList(); } else appendLog('warn', r.error || '删除失败'); }
+    catch (e) { appendLog('error', '删除失败：' + e.message); }
+  }
+  async function doScreenshotOpen(name) {
+    if (!hasElectron || !L.screenshotOpen) return;
+    try { await L.screenshotOpen({ gameDir: gameDir(), name }); } catch (e) { appendLog('error', '打开失败：' + e.message); }
+  }
+  async function doDatapackDelete(name) {
+    if (!hasElectron || !L.datapackDelete) return;
+    if (!confirm(`确定删除数据包「${name}」？`)) return;
+    try { const r = await L.datapackDelete({ gameDir: gameDir(), name }); if (r.ok) { appendLog('info', `数据包 ${name} 已删除`); renderDatapacks(); } else appendLog('warn', r.error || '删除失败'); }
+    catch (e) { appendLog('error', '删除失败：' + e.message); }
+  }
+  async function doPluginDelete(name) {
+    if (!hasElectron || !L.pluginDelete) return;
+    if (!confirm(`确定删除插件「${name}」？`)) return;
+    try { const r = await L.pluginDelete({ gameDir: gameDir(), name }); if (r.ok) { appendLog('info', `插件 ${name} 已删除`); renderPlugins(); } else appendLog('warn', r.error || '删除失败'); }
+    catch (e) { appendLog('error', '删除失败：' + e.message); }
+  }
+
+  // 隧道日志/状态监听
+  if (hasElectron && L.onTunnelLog) L.onTunnelLog((msg) => { const el = $('#tunnelLog'); if (el) el.textContent += msg + '\n'; });
+  if (hasElectron && L.onTunnelState) L.onTunnelState((s) => { if (s.url) $('#tunnelUrl').textContent = s.url; });
 })();
