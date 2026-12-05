@@ -2173,6 +2173,10 @@ app.on('before-quit', async () => {
       await serverLib.stop();
     }
   } catch (e) {}
+  // 隧道 / FRP / P2P 是 spawn 出来的外部进程，不主动杀会变成孤儿
+  try { require('./lib/tunnel').stopTunnel(); } catch (e) {}
+  try { netalt.frp.stop(); } catch (e) {}
+  try { p2p.stop(); } catch (e) {}
   quitting = true;
 });
 

@@ -1788,6 +1788,11 @@ tun device error  err=rust tun error Failed to create adapter</pre>
         slug, source, gameDir: gameDir(),
         mc: $('#storeMc').value || '', loader: $('#storeLoader').value || ''
       });
+      if (!r || !r.ok) {
+        toast('整合包安装失败：' + ((r && r.error) || '未知错误'));
+        appendLog('warn', `整合包 ${slug}（${source}）安装失败：${(r && r.error) || '未知错误'}`);
+        return;
+      }
       toast(`整合包「${r.name || slug}」安装完成`);
       appendLog('info', `整合包 ${r.name || slug}（${source}）安装完成`);
       $('#modpackInput').value = '';
@@ -3328,7 +3333,7 @@ tun device error  err=rust tun error Failed to create adapter</pre>
 
       /* 服务器管理 */
       case 'server-list-refresh': renderServerList(); break;
-      case 'srv-open-dir': if (hasElectron && L.open) L.open(id); break;
+      case 'srv-open-dir': if (hasElectron && L.open) L.open(el.dataset.dir || id); break;
 
       /* 免端口转发隧道 */
       case 'tunnel-start': doTunnelStart(); break;

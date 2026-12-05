@@ -165,6 +165,30 @@ contextBridge.exposeInMainWorld('launcher', {
   skinsAdd: (req) => ipcRenderer.invoke('skins:add', req),
   skinsDelete: (req) => ipcRenderer.invoke('skins:delete', req),
   skinsApply: (req) => ipcRenderer.invoke('skins:apply', req),
+
+  // 免端口转发隧道（serveo / localhost.run）
+  tunnelStart: (req) => ipcRenderer.invoke('tunnel:start', req),
+  tunnelStop: () => ipcRenderer.invoke('tunnel:stop'),
+  tunnelStatus: () => ipcRenderer.invoke('tunnel:status'),
+  onTunnelLog: (cb) => sub('tunnel:log', cb),
+  onTunnelState: (cb) => sub('tunnel:state', cb),
+
+  // 服务器浏览器
+  serverBrowserList: () => ipcRenderer.invoke('serverbrowser:list'),
+
+  // 世界 / 截图 / 数据包 / 插件 / 皮肤库
+  worldList: (req) => ipcRenderer.invoke('world:list', req),
+  worldOpen: (req) => ipcRenderer.invoke('world:open', req),
+  worldDelete: (req) => ipcRenderer.invoke('world:delete', req),
+  screenshotList: (req) => ipcRenderer.invoke('screenshot:list', req),
+  screenshotOpen: (req) => ipcRenderer.invoke('screenshot:open', req),
+  datapackList: (req) => ipcRenderer.invoke('datapack:list', req),
+  datapackDelete: (req) => ipcRenderer.invoke('datapack:delete', req),
+  pluginList: (req) => ipcRenderer.invoke('plugin:list', req),
+  pluginDelete: (req) => ipcRenderer.invoke('plugin:delete', req),
+  skinList: (req) => ipcRenderer.invoke('skin:list', req),
+  skinDelete: (req) => ipcRenderer.invoke('skin:delete', req),
+
   open: (p) => ipcRenderer.invoke('shell:open', p),
 
   offProgress: () => ipcRenderer.removeAllListeners('mc:install-progress'),
