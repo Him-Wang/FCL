@@ -60,6 +60,7 @@ const netalt = require('./lib/netalt');
 const deps = require('./lib/deps');
 const diag = require('./lib/diag');
 const shaderCheck = require('./lib/shaders');
+const instances = require('./lib/instances');
 
 /* ============================================================
  * 便携根目录：exe 旁边的 FCL\ 文件夹
@@ -2216,11 +2217,11 @@ require('./lib/ipc/features')({
     quitting = true;
     app.quit();
   },
-  GAME_DIR, ROOT, LOG_DIR,
+  GAME_DIR, ROOT, LOG_DIR, DATA_DIR,
   UI_CFG,
   patchCfg,
   findJava,
-  serverLib, p2p, netalt, deps, diag, shaderCheck, crashLib, updater, modstore,
+  serverLib, p2p, netalt, deps, diag, shaderCheck, crashLib, updater, modstore, instances,
   net: require('./lib/net'), os, path, fs,
 });
 

@@ -80,6 +80,20 @@ contextBridge.exposeInMainWorld('launcher', {
   onServerLog: (fn) => sub('server:log', fn),
   onServerState: (fn) => sub('server:state', fn),
   onServerProgress: (fn) => sub('server:progress', fn),
+
+  // 多实例管理
+  instanceList: () => ipcRenderer.invoke('instance:list'),
+  instanceCreate: (req) => ipcRenderer.invoke('instance:create', req),
+  instanceSwitch: (id) => ipcRenderer.invoke('instance:switch', id),
+  instanceDelete: (id) => ipcRenderer.invoke('instance:delete', id),
+  instanceRename: (req) => ipcRenderer.invoke('instance:rename', req),
+  instanceShare: (id) => ipcRenderer.invoke('instance:share', id),
+  instanceImport: (code) => ipcRenderer.invoke('instance:import', code),
+
+  // 内置服务器管理
+  serverList: () => ipcRenderer.invoke('server:list'),
+  serverConsole: (dir) => ipcRenderer.invoke('server:console', dir),
+  serverEditConfig: (req) => ipcRenderer.invoke('server:edit-config', req),
   onTrayHint: (cb) => sub('tray:hint', cb),
   onAlreadyRunning: (cb) => sub('app:already-running', cb),
   onAskClose: (cb) => sub('app:ask-close', cb),

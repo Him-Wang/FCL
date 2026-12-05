@@ -189,7 +189,7 @@
       if (state.store.type === 'shader') scanShaders().then(() => renderPacks());
       else renderPacks();
     }
-    if (p === 'server') { renderServerPage(); refreshLanInfo(); if ($('#p2pRoom') && !$('#p2pRoom').value) p2pGenRoom(); p2pRender(); }
+    if (p === 'server') { renderServerPage(); refreshLanInfo(); if ($('#p2pRoom') && !$('#p2pRoom').value) p2pGenRoom(); p2pRender(); renderServerList(); }
   }
 
   /* ---------------- 开服 ---------------- */
@@ -3308,11 +3308,166 @@ tun device error  err=rust tun error Failed to create adapter</pre>
       case 'pick-bg': pickBackground(); break;
       case 'clear-bg': clearBackground(); break;
       case 'restart-app': if (hasElectron && L.restart) L.restart(); break;
+
+      /* 实例管理 */
+      case 'instance-create': $('#instanceCreateForm').classList.remove('hidden'); break;
+      case 'instance-create-cancel': $('#instanceCreateForm').classList.add('hidden'); break;
+      case 'instance-create-confirm': doCreateInstance(); break;
+      case 'pick-instance-dir': {
+        if (!hasElectron) { toast('桌面端才支持选择文件夹'); break; }
+        L.pickFolder().then((p) => { if (p) $('#instanceGameDir').value = p; });
+        break;
+      }
+      case 'instance-import-confirm': doImportInstance(); break;
+      case 'instance-import-cancel': $('#instanceImportForm').classList.add('hidden'); break;
+      case 'instance-switch': doSwitchInstance(id); break;
+      case 'instance-delete': doDeleteInstance(id); break;
+      case 'instance-rename': doRenameInstance(id); break;
+      case 'instance-share': doShareInstance(id); break;
+
+      /* 服务器管理 */
+      case 'server-list-refresh': renderServerList(); break;
+      case 'srv-open-dir': if (hasElectron && L.open) L.open(id); break;
     }
   });
 
   function ipcCall(name, payload) {
     return name === 'modToggle' ? L.modToggle(payload) : L.modDelete(payload);
+  }
+
+  /* ---------------- 实例管理 ---------------- */
+  async function renderInstanceList() {
+    if (!hasElectron || !L.instanceList) return;
+    try {
+      const instances = await L.instanceList();
+      const el = $('#instanceList');
+      if (!el) return;
+      if (!instances.length) {
+        el.innerHTML = '<p class="muted" style="padding:var(--sp-3)">暂无实例，点击右上角「新建实例」创建。</p>';
+        return;
+      }
+      const active = state.settings.activeInstance;
+      el.innerHTML = instances.map((inst) => `
+        <div class="instance-item ${inst.id === active ? 'active' : ''}" data-id="${inst.id}">
+          <span class="inst-name">${esc(inst.name)}</span>
+          <span class="inst-stats">${inst.stats?.modCount || 0} 模组 · ${inst.stats?.saveCount || 0} 存档</span>
+          <div class="inst-actions">
+            ${inst.id !== active ? `<button type="button" class="btn sm" data-act="instance-switch" data-id="${inst.id}">切换</button>` : '<span class="muted" style="font-size:var(--fs-xs)">当前</span>'}
+            <button type="button" class="btn sm ghost" data-act="instance-share" data-id="${inst.id}">分享</button>
+            <button type="button" class="btn sm ghost" data-act="instance-rename" data-id="${inst.id}">重命名</button>
+            <button type="button" class="btn sm ghost" data-act="instance-delete" data-id="${inst.id}">删除</button>
+          </div>
+        </div>`).join('');
+    } catch (e) {
+      console.warn('renderInstanceList:', e);
+    }
+  }
+
+  async function doCreateInstance() {
+    if (!hasElectron || !L.instanceCreate) { toast('桌面端才支持创建实例'); return; }
+    const name = $('#instanceName').value.trim();
+    const gameDir = $('#instanceGameDir').value.trim();
+    if (!name || !gameDir) { toast('请填写实例名称和游戏目录'); return; }
+    try {
+      const r = await L.instanceCreate({ name, gameDir, mc: $('#instanceMc').value, loader: $('#instanceLoader').value });
+      if (r.ok) {
+        toast(`实例「${r.instance.name}」创建成功`);
+        $('#instanceCreateForm').classList.add('hidden');
+        $('#instanceName').value = '';
+        $('#instanceGameDir').value = '';
+        renderInstanceList();
+      } else {
+        toast('创建失败：' + (r.error || ''));
+      }
+    } catch (e) { toast('创建失败：' + (e.message || e)); }
+  }
+
+  async function doSwitchInstance(id) {
+    if (!hasElectron || !L.instanceSwitch) { toast('桌面端才支持切换实例'); return; }
+    try {
+      const r = await L.instanceSwitch(id);
+      if (r.ok) {
+        toast(`已切换到实例「${r.instance.name}」`);
+        state.settings.gameDir = r.instance.gameDir;
+        save();
+        renderInstanceList();
+        renderSettings();
+        refreshEnv();
+      }
+    } catch (e) { toast('切换失败：' + (e.message || e)); }
+  }
+
+  async function doDeleteInstance(id) {
+    if (!hasElectron || !L.instanceDelete) { toast('桌面端才支持删除实例'); return; }
+    if (!confirm('确定删除此实例？（仅删除配置，不删除游戏目录）')) return;
+    try {
+      await L.instanceDelete(id);
+      toast('实例已删除');
+      renderInstanceList();
+    } catch (e) { toast('删除失败：' + (e.message || e)); }
+  }
+
+  async function doRenameInstance(id) {
+    if (!hasElectron || !L.instanceRename) { toast('桌面端才支持重命名'); return; }
+    const name = prompt('输入新名称：');
+    if (!name || !name.trim()) return;
+    try {
+      const r = await L.instanceRename({ id, name });
+      if (r.ok) { toast('已重命名'); renderInstanceList(); }
+    } catch (e) { toast('重命名失败：' + (e.message || e)); }
+  }
+
+  async function doShareInstance(id) {
+    if (!hasElectron || !L.instanceShare) { toast('桌面端才支持分享'); return; }
+    try {
+      const r = await L.instanceShare(id);
+      if (r.ok) {
+        $('#instanceShareCode').value = r.code;
+        $('#instanceImportForm').classList.remove('hidden');
+      }
+    } catch (e) { toast('分享失败：' + (e.message || e)); }
+  }
+
+  async function doImportInstance() {
+    if (!hasElectron || !L.instanceImport) { toast('桌面端才支持导入'); return; }
+    const code = $('#instanceShareCode').value.trim();
+    if (!code) { toast('请粘贴分享码'); return; }
+    try {
+      const r = await L.instanceImport(code);
+      if (r.ok) {
+        toast(`实例「${r.instance.name}」导入成功`);
+        $('#instanceImportForm').classList.add('hidden');
+        $('#instanceShareCode').value = '';
+        renderInstanceList();
+      } else {
+        toast('导入失败：' + (r.error || '分享码无效'));
+      }
+    } catch (e) { toast('导入失败：' + (e.message || e)); }
+  }
+
+  /* ---------------- 服务器管理 ---------------- */
+  async function renderServerList() {
+    if (!hasElectron || !L.serverList) return;
+    try {
+      const r = await L.serverList();
+      const el = $('#serverList');
+      if (!el) return;
+      const servers = r.servers || [];
+      if (!servers.length) {
+        el.innerHTML = '<p class="muted" style="padding:var(--sp-3)">暂无服务器。在上方创建服务端后，这里会列出所有服务器。</p>';
+        return;
+      }
+      el.innerHTML = servers.map((s) => `
+        <div class="server-item" data-dir="${esc(s.dir)}">
+          <span class="srv-name">${esc(s.name)}</span>
+          <span class="srv-status ${s.running ? 'on' : 'off'}">${s.running ? '运行中' : '已停止'}</span>
+          <div class="srv-actions">
+            <button type="button" class="btn sm" data-act="srv-open-dir" data-dir="${esc(s.dir)}">打开目录</button>
+          </div>
+        </div>`).join('');
+    } catch (e) {
+      console.warn('renderServerList:', e);
+    }
   }
 
   $('#launchBtn').addEventListener('click', () => (running ? stopGame() : doLaunch()));
@@ -3435,6 +3590,7 @@ tun device error  err=rust tun error Failed to create adapter</pre>
   }
   applyTheme();
   renderHero(); renderNews(); renderVersions(); renderMods(); renderAccounts(); renderSettings(); renderEnv();
+  renderInstanceList(); renderServerList();
   fillStoreMc(); fillModFilters(); renderModSourceUi(); renderStore(); renderOnlineMods();
   // 应用背景（壁纸 + 蒙版）与背景透明度
   applyBackdrop();

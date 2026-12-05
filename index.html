@@ -574,6 +574,13 @@
             <button type="button" class="btn sm ghost" data-act="srv-clear">清屏</button>
           </div>
         </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">服务器管理</span>
+            <button type="button" class="btn sm" data-act="server-list-refresh">刷新</button>
+          </div>
+          <div id="serverList" class="server-list"></div>
+        </div>
       </section>
 
       <!-- 设置 -->
@@ -683,6 +690,48 @@
               <label for="opacityRange">背景不透明度 <b id="opacityText">100%</b></label>
               <input type="range" id="opacityRange" min="30" max="100" step="5" />
               <p class="tip">只影响背景：数值越低，卡片、侧栏和壁纸越透，能看到桌面；文字始终不透明。拉到 100% 就是完全不透明（遇到黑屏/花屏时用它兜底）。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">实例管理</span>
+            <button type="button" class="btn sm" data-act="instance-create" id="instanceCreateBtn">+ 新建实例</button>
+          </div>
+          <div id="instanceList" class="instance-list"></div>
+          <div class="form grid hidden" id="instanceCreateForm">
+            <div class="field wide">
+              <label>实例名称</label>
+              <input id="instanceName" type="text" placeholder="如：生存服 / 建筑世界" />
+            </div>
+            <div class="field wide">
+              <label>游戏目录</label>
+              <div class="row">
+                <input id="instanceGameDir" type="text" placeholder="选择或输入游戏目录" />
+                <button type="button" class="btn ghost" data-act="pick-instance-dir">浏览</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>MC 版本</label>
+              <input id="instanceMc" type="text" placeholder="如：26.3" />
+            </div>
+            <div class="field">
+              <label>加载器</label>
+              <select id="instanceLoader"><option value="">无</option><option value="fabric">Fabric</option><option value="forge">Forge</option></select>
+            </div>
+            <div class="field wide">
+              <button type="button" class="btn primary" data-act="instance-create-confirm">创建</button>
+              <button type="button" class="btn ghost" data-act="instance-create-cancel">取消</button>
+            </div>
+          </div>
+          <div class="form grid hidden" id="instanceImportForm">
+            <div class="field wide">
+              <label>导入分享码</label>
+              <textarea id="instanceShareCode" rows="3" placeholder="粘贴分享码…"></textarea>
+            </div>
+            <div class="field wide">
+              <button type="button" class="btn primary" data-act="instance-import-confirm">导入</button>
+              <button type="button" class="btn ghost" data-act="instance-import-cancel">取消</button>
             </div>
           </div>
         </div>
