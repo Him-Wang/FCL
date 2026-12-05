@@ -199,6 +199,11 @@
 
   var cssScene = null, cssRaf = 0, cssLast = 0;
 
+  /** CSS url() 字符串安全化：转义反斜杠/引号/换行，防止 URL 里的特殊字符破坏 url("...") 结构 */
+  function cssUrl(u) {
+    return 'url("' + String(u).replace(/["\\\n\r]/g, '\\$&') + '")';
+  }
+
   function faceEl(url, rect, w, h, transform, light, overlay) {
     var sx = rect[0], sy = rect[1], sw = rect[2], sh = rect[3];
     var el = document.createElement('div');
@@ -208,7 +213,7 @@
     el.style.left = (-w / 2) + 'px';
     el.style.top = (-h / 2) + 'px';
     var scX = w / sw, scY = h / sh;
-    el.style.backgroundImage = 'url("' + url + '")';
+    el.style.backgroundImage = cssUrl(url);
     el.style.backgroundSize = (TEX_W * scX) + 'px ' + (TEX_H * scY) + 'px';
     el.style.backgroundPosition = (-sx * scX) + 'px ' + (-sy * scY) + 'px';
     el.style.filter = 'brightness(' + light + ')';

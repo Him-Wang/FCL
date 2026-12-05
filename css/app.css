@@ -1138,16 +1138,14 @@ body {
   background: var(--surface-3);
   color: var(--text-muted);
 }
-.srv-state.on { background: var(--ok-soft, #dcf5e6); color: var(--ok-text, #127a44); }
-.srv-state.busy { background: var(--accent-soft); color: var(--accent-text); }
 
 .srv-console {
   margin: 0 var(--sp-5) var(--sp-5);
   padding: var(--sp-3);
   height: 260px;
   overflow: auto;
-  background: #0e1420;
-  color: #cbd5e1;
+  background: var(--log-bg, #0e1420);
+  color: var(--log-text, #cbd5e1);
   border-radius: var(--r-lg);
   font-family: var(--mono, ui-monospace, Consolas, monospace);
   font-size: 12px;
@@ -1157,7 +1155,7 @@ body {
 }
 .srv-console:empty::before {
   content: '（暂无输出）';
-  color: #64748b;
+  color: var(--log-dim, #64748b);
 }
 
 .srv-cmdbar {
@@ -1197,7 +1195,7 @@ body {
   flex: none;
   padding: 1px 8px;
   border-radius: var(--r-pill);
-  background: rgba(0, 0, 0, .08);
+  background: var(--hover, rgba(0, 0, 0, .08));
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1208,8 +1206,8 @@ body {
   overflow: auto;
   margin: var(--sp-2) 0 0;
   padding: var(--sp-3);
-  background: #0e1420;
-  color: #cbd5e1;
+  background: var(--log-bg, #0e1420);
+  color: var(--log-text, #cbd5e1);
   border-radius: var(--r-lg);
   font-size: 11.5px;
   line-height: 1.5;
@@ -1244,13 +1242,43 @@ body {
 }
 .deps-item.diag-ok .diag-icon { background: var(--ok-soft, #dcf5e6); color: var(--ok-text, #127a44); }
 .deps-item.diag-warn { background: var(--warn-soft, #fff4e5); }
-.deps-item.diag-warn .diag-icon { background: #ffe2b8; color: #8a4b00; }
-.deps-item.diag-error { background: #fdecec; }
-.deps-item.diag-error .diag-icon { background: #f8d7d7; color: #b3261e; }
+.deps-item.diag-warn .diag-icon { background: var(--warn-icon, #ffe2b8); color: var(--warn-text, #8a4b00); }
+.deps-item.diag-error { background: var(--err-soft, #fdecec); }
+.deps-item.diag-error .diag-icon { background: var(--err-icon, #f8d7d7); color: var(--err-text, #b3261e); }
 .diag-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .diag-text .muted { font-size: var(--fs-11); }
 
-/* ---------------- 光影兼容性标签 ---------------- */
+/* ---------------- 一键联机 ---------------- */
+.guide-steps { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-3); }
+.guide-step {
+  display: flex; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-2); border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+}
+.guide-step-num {
+  flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent-fill); color: var(--on-accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--fs-13); font-weight: 700;
+}
+.guide-step-body { flex: 1; min-width: 0; }
+.guide-step-title { font-weight: 600; margin-bottom: 4px; }
+.guide-step-desc { font-size: var(--fs-12); color: var(--text-muted); white-space: pre-wrap; line-height: var(--lh-body); }
+.guide-info {
+  display: flex; gap: var(--sp-4); flex-wrap: wrap; padding: 10px var(--sp-4);
+  background: var(--surface-2); border: 1px solid var(--line-soft);
+  border-radius: var(--r-md); margin-bottom: var(--sp-3); font-size: var(--fs-12);
+}
+.guide-info span { color: var(--text-muted); }
+.guide-info b { color: var(--text); }
+.netalt-pane { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line-soft); }
+.netalt-result { margin-top: var(--sp-3); }
+
+/* 开服面板状态徽章 */
+.srv-state.on { background: var(--ok-soft, #dcf5e6); color: var(--ok-text, #127a44); }
+.srv-state.busy { background: var(--accent-soft); color: var(--accent-text); }
+
+/* 光影兼容性标签 */
 .gl-tag {
   display: inline-block;
   padding: 0 6px;
@@ -1260,4 +1288,4 @@ body {
   font-weight: 600;
 }
 .gl-tag.ok { background: var(--ok-soft, #dcf5e6); color: var(--ok-text, #127a44); }
-.gl-tag.bad { background: #fdecec; color: #b3261e; }
+.gl-tag.bad { background: var(--err-soft, #fdecec); color: var(--err-text, #b3261e); }

@@ -262,7 +262,7 @@
     state.lastCrash = info;
     const d = info.diagnosis || [];
     const rows = [];
-    rows.push(`<p class="crash-line"><b>退出码</b> <span class="mono">${info.exitCode == null ? '未知' : info.exitCode}</span></p>`);
+    rows.push(`<p class="crash-line"><b>退出码</b> <span class="mono">${info.exitCode == null ? '未知' : esc(info.exitCode)}</span></p>`);
     if (info.description) rows.push(`<p class="crash-line"><b>崩溃描述</b> ${esc(info.description)}</p>`);
     if (info.exception) rows.push(`<p class="crash-line"><b>异常</b> <span class="mono">${esc(info.exception)}</span></p>`);
     if (d.length) {
@@ -694,6 +694,100 @@ tun device error  err=rust tun error Failed to create adapter</pre>
     state.p2p = { running: false };
     p2pRender();
     srvLog('[P2P] 已停止');
+  }
+
+  /* ---------------- 一键联机 ---------------- */
+
+  function renderGuideSteps(container, guide) {
+    if (!container) return;
+    let html = '<div class="guide-info">';
+    html += `<span>路由器：<b>${esc(guide.routerModel || '未知')}</b></span>`;
+    html += `<span>公网 IP：<b>${esc(guide.wanIp || '未检测到')}</b></span>`;
+    html += `<span>本机 IP：<b>${esc(guide.localIp || '')}</b></span>`;
+    html += `<span>端口：<b>${guide.port}</b></span>`;
+    if (guide.upnpAvailable) html += `<span style="color:var(--ok-text,#127a44)">UPnP 可用</span>`;
+    html += '</div>';
+    guide.steps.forEach((s, i) => {
+      html += `<div class="guide-step"><div class="guide-step-num">${i + 1}</div><div class="guide-step-body"><div class="guide-step-title">${esc(s.title)}</div><div class="guide-step-desc">${esc(s.desc)}</div></div></div>`;
+    });
+    container.innerHTML = html;
+    container.classList.remove('hidden');
+  }
+
+  async function netaltAuto() {
+    if (!hasElectron || !L.netaltGuide) { toast('桌面端才支持'); return; }
+    const port = +$('#srvPort').value || 25565;
+    const btn = $('#netaltAutoBtn');
+    btn.disabled = true; btn.textContent = '检测中…';
+    try {
+      const guide = await L.netaltGuide({ port });
+      renderGuideSteps($('#netaltAutoResult'), guide);
+      toast(guide.upnpAvailable ? '已自动映射！朋友连公网 IP:端口' : '已生成引导，请按步骤操作');
+    } catch (e) {
+      toast('检测失败：' + (e.message || e));
+    }
+    btn.disabled = false; btn.textContent = '一键联机';
+  }
+
+  function netaltShowFrp() {
+    document.querySelectorAll('.netalt-pane').forEach((p) => p.classList.add('hidden'));
+    $('#netaltFrp').classList.remove('hidden');
+  }
+
+  function netaltShowCloud() {
+    document.querySelectorAll('.netalt-pane').forEach((p) => p.classList.add('hidden'));
+    $('#netaltCloud').classList.remove('hidden');
+  }
+
+  async function netaltCloudGuide() {
+    if (!hasElectron || !L.netaltCloudGuide) { toast('桌面端才支持'); return; }
+    const mc = ($('#cloudMc').value || $('#srvMc').value || '').trim() || '26.3';
+    const port = +$('#cloudPort').value || 25565;
+    const mem = +$('#cloudMem').value || 2048;
+    try {
+      const guide = await L.netaltCloudGuide({ mc, port, mem });
+      renderGuideSteps($('#cloudResult'), guide);
+      toast('云服务器引导已生成');
+    } catch (e) {
+      toast('生成失败：' + (e.message || e));
+    }
+  }
+
+  async function frpStart() {
+    if (!hasElectron || !L.frpStart) { toast('桌面端才支持'); return; }
+    const serverAddr = ($('#frpServerAddr').value || '').trim();
+    if (!serverAddr) { toast('请填写 FRP 服务端地址'); return; }
+    const btn = $('#frpStartBtn');
+    btn.disabled = true; btn.textContent = '启动中…';
+    try {
+      const r = await L.frpStart({
+        serverAddr,
+        serverPort: +$('#frpServerPort').value || 7000,
+        localPort: +$('#frpLocalPort').value || 25565,
+        remotePort: +$('#frpRemotePort').value || 25565,
+      });
+      toast('FRP 已启动，朋友连 ' + serverAddr + ':' + r.remotePort);
+    } catch (e) {
+      toast('FRP 启动失败：' + (e.message || e));
+    }
+    btn.disabled = false; btn.textContent = '启动 FRP';
+  }
+
+  async function frpStop() {
+    if (!hasElectron || !L.frpStop) return;
+    await L.frpStop();
+    toast('FRP 已停止');
+  }
+
+  async function frpDownload() {
+    if (!hasElectron || !L.frpDownload) { toast('桌面端才支持'); return; }
+    toast('正在下载 FRP 客户端…');
+    try {
+      await L.frpDownload();
+      toast('FRP 客户端已就绪');
+    } catch (e) {
+      toast('下载失败：' + (e.message || e));
+    }
   }
 
   async function srvCreate() {
@@ -2999,6 +3093,13 @@ tun device error  err=rust tun error Failed to create adapter</pre>
       case 'lan-copy': lanCopy(id); break;
       case 'lan-firewall': lanFirewall(); break;
       case 'lan-upnp': lanUpnp(); break;
+      case 'netalt-auto': netaltAuto(); break;
+      case 'netalt-frp': netaltShowFrp(); break;
+      case 'netalt-cloud': netaltShowCloud(); break;
+      case 'netalt-cloud-gen': netaltCloudGuide(); break;
+      case 'frp-start': frpStart(); break;
+      case 'frp-stop': frpStop(); break;
+      case 'frp-download': frpDownload(); break;
       case 'srv-create': srvCreate(); break;
       case 'srv-start': srvStart(); break;
       case 'srv-stop': srvStop(); break;

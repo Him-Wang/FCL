@@ -55,6 +55,17 @@ contextBridge.exposeInMainWorld('launcher', {
   onP2pLog: (fn) => sub('p2p:log', fn),
   onP2pState: (fn) => sub('p2p:state', fn),
 
+  // 替代联机方案
+  netaltRouterDetect: () => ipcRenderer.invoke('netalt:router-detect'),
+  netaltGuide: (req) => ipcRenderer.invoke('netalt:guide', req),
+  netaltCloudGuide: (req) => ipcRenderer.invoke('netalt:cloud-guide', req),
+  frpStatus: () => ipcRenderer.invoke('netalt:frp-status'),
+  frpStart: (req) => ipcRenderer.invoke('netalt:frp-start', req),
+  frpStop: () => ipcRenderer.invoke('netalt:frp-stop'),
+  frpDownload: () => ipcRenderer.invoke('netalt:frp-download'),
+  onFrpLog: (fn) => sub('netalt:frp-log', fn),
+  onFrpState: (fn) => sub('netalt:frp-state', fn),
+
   // 联机
   netInfo: () => ipcRenderer.invoke('net:info'),
   netFirewall: (port) => ipcRenderer.invoke('net:firewall', port),

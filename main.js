@@ -56,6 +56,7 @@ const serverLib = require('./lib/server');
 const crashLib = require('./lib/crash');
 const updater = require('./lib/update');
 const p2p = require('./lib/p2p');
+const netalt = require('./lib/netalt');
 const deps = require('./lib/deps');
 const diag = require('./lib/diag');
 const shaderCheck = require('./lib/shaders');
@@ -923,6 +924,17 @@ async function findJava(custom) {
   return { path: j.path, version: j.version, source: j.source };
 }
 
+/** 从 java.version 字符串解析大版本号："17.0.21"→17、"25.0.5"→25、"1.8.0_301"→8；解析不出返回 0 */
+function parseJavaMajor(version) {
+  const s = String(version || '').trim();
+  if (!s) return 0;
+  const modern = /^(\d+)\./.exec(s);
+  if (modern) return Number(modern[1]);
+  const legacy = /^1\.(\d+)/.exec(s);
+  if (legacy) return Number(legacy[1]);
+  return 0;
+}
+
 /** 版本要求的 Java 大版本：读已下载的版本 JSON，缺省 21 */
 /** 版本 json 没写 javaVersion 时，按版本号猜需要的 Java 大版本：
  *  远古版（alpha/beta）和老版本只能跑 Java 8；1.17+ 要 17，1.20.5+ 要 21 */
@@ -1602,6 +1614,17 @@ ipcMain.handle('mc:launch', async (_e, req) => {
   const java = await findJava(req.javaPath);
   if (!java.path) throw new Error('未检测到 Java，请在设置中指定 javaw.exe 或安装 JDK');
 
+  // 检测到的 Java 大版本必须满足游戏要求（MC 26.x 要 Java 25 等），
+  // 否则会 UnsupportedClassVersionError 崩溃；不足就自动部署正确版本
+  const required = await requiredJavaMajor(req.gameDir, req.version).catch(() => 0) || guessJavaMajor(req.version);
+  const current = parseJavaMajor(java.version);
+  if (required > 0 && current > 0 && current < required) {
+    log('info', `检测到 Java 版本不足（当前 ${current}，需要 ${required}），自动部署 Java ${required}…`);
+    const deployed = await javaRuntime.install(required, (p) => { send('java:progress', p); });
+    java = { path: deployed.path, version: deployed.version };
+    log('info', `Java ${required} 部署完成：${java.path}`);
+  }
+
   log('info', `Java：${java.path}${java.version ? ' (' + java.version + ')' : ''}`);
   log('info', `游戏目录：${req.gameDir}`);
   log('info', `解析版本 ${req.version}…`);
@@ -2197,7 +2220,7 @@ require('./lib/ipc/features')({
   UI_CFG,
   patchCfg,
   findJava,
-  serverLib, p2p, deps, diag, shaderCheck, crashLib, updater, modstore,
+  serverLib, p2p, netalt, deps, diag, shaderCheck, crashLib, updater, modstore,
   net: require('./lib/net'), os, path, fs,
 });
 

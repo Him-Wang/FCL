@@ -48,6 +48,9 @@ body {
   --warn-soft: color-mix(in srgb, #e0a300 22%, transparent);
   --err: #bf3226;
   --err-soft: color-mix(in srgb, var(--err) 10%, transparent);
+  --err-icon: color-mix(in srgb, var(--err) 22%, transparent);
+  --err-text: var(--err);
+  --warn-icon: color-mix(in srgb, #e0a300 28%, transparent);
 
   /* ---- 加载器标签 ---- */
   --tag-forge: #a8500a;
@@ -150,6 +153,9 @@ body.dark {
   --warn-soft: color-mix(in srgb, var(--warn) 20%, transparent);
   --err: #ff8b80;
   --err-soft: color-mix(in srgb, var(--err) 16%, transparent);
+  --err-icon: color-mix(in srgb, var(--err) 24%, transparent);
+  --err-text: var(--err);
+  --warn-icon: color-mix(in srgb, var(--warn) 28%, transparent);
 
   --tag-forge: #ffa45c;
   --tag-fabric: #b6a4ff;
