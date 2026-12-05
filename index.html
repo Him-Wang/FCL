@@ -198,9 +198,21 @@
             </select>
           </label>
           <button type="button" class="btn primary" data-act="store-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜索</button>
+          <button type="button" class="btn" data-act="store-check-updates" id="checkUpdatesBtn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>检查更新</button>
+          <input id="modpackInput" type="text" placeholder="输入整合包 slug 安装" style="width:200px" />
+          <button type="button" class="btn" data-act="store-install-modpack" id="installModpackBtn">安装整合包</button>
         </div>
         <div class="panel">
           <div class="list" id="storeList"></div>
+        </div>
+        <div class="panel hidden" id="updatesPanel">
+          <div class="panel-head">
+            <span id="updatesTitle">可更新的模组</span>
+            <span class="row">
+              <button type="button" class="btn sm primary" data-act="store-update-all" id="updateAllBtn">全部更新</button>
+            </span>
+          </div>
+          <div class="list" id="updatesList"></div>
         </div>
         <div class="hint" id="storeHint"></div>
       </section>

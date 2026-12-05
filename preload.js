@@ -118,6 +118,9 @@ contextBridge.exposeInMainWorld('launcher', {
 
   storeSearch: (req) => ipcRenderer.invoke('store:search', req),
   storeInstall: (req) => ipcRenderer.invoke('store:install', req),
+  storeCheckUpdates: (req) => ipcRenderer.invoke('modstore:check-updates', req),
+  storeInstallModpack: (req) => ipcRenderer.invoke('modstore:install-modpack', req),
+  onModpackProgress: (fn) => sub('modpack:progress', fn),
   cnmodSearch: (req) => ipcRenderer.invoke('cnmod:search', req),
 
   deleteVersion: (req) => ipcRenderer.invoke('mc:delete-version', req),

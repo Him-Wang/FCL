@@ -1699,6 +1699,106 @@ tun device error  err=rust tun error Failed to create adapter</pre>
     }
   }
 
+  /* ---------------- 模组更新检测 ---------------- */
+  async function doCheckUpdates() {
+    if (!hasElectron) { toast('演示模式无法检测更新'); return; }
+    if (!gameDir()) { toast('请先设置游戏目录'); return; }
+    const btn = $('#checkUpdatesBtn');
+    btn.disabled = true;
+    btn.textContent = '检查中…';
+    try {
+      const r = await L.storeCheckUpdates({
+        gameDir: gameDir(),
+        mc: $('#storeMc').value || '',
+        loader: $('#storeLoader').value || ''
+      });
+      if (!r.ok) { toast('检测失败：' + (r.error || '')); return; }
+      const updates = r.updates || [];
+      if (!updates.length) {
+        toast('所有模组都是最新版');
+        $('#updatesPanel').classList.add('hidden');
+        return;
+      }
+      $('#updatesTitle').textContent = `可更新的模组（${updates.length} 个）`;
+      const list = $('#updatesList');
+      list.innerHTML = updates.map((u, i) => `
+        <div class="store-item" data-id="${u.slug}" data-title="${esc(u.file)}">
+          <div class="store-main">
+            <div class="store-name">${esc(u.file)}</div>
+            <div class="store-desc">当前 ${esc(u.currentVersion)} → 最新 <strong>${esc(u.latestVersion)}</strong></div>
+          </div>
+          <button type="button" class="btn sm" data-act="store-update-one" data-idx="${i}">更新</button>
+        </div>`).join('');
+      $('#updatesPanel').classList.remove('hidden');
+      toast(`发现 ${updates.length} 个可更新模组`);
+    } catch (e) {
+      toast('检测失败：' + (e.message || e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '检查更新';
+    }
+  }
+
+  async function doUpdateOne(idx) {
+    const btn = document.querySelector(`#updatesList [data-idx="${idx}"]`);
+    if (!btn) return;
+    const item = btn.closest('.store-item');
+    const slug = item.dataset.id;
+    btn.disabled = true;
+    btn.textContent = '更新中…';
+    try {
+      const r = await L.storeInstall({
+        id: slug, type: 'mod',
+        mc: $('#storeMc').value, loader: $('#storeLoader').value,
+        gameDir: gameDir(), title: item.dataset.title
+      });
+      toast(`已更新：${r.file}`);
+      appendLog('info', `模组已更新：${r.file}（${r.version}）`);
+      // 移除已更新的条目
+      item.remove();
+      const remaining = $$('#updatesList .store-item').length;
+      if (!remaining) { $('#updatesPanel').classList.add('hidden'); toast('全部更新完成'); }
+      else { $('#updatesTitle').textContent = `可更新的模组（${remaining} 个）`; }
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '更新';
+      toast('更新失败：' + (e.message || e));
+    }
+  }
+
+  async function doUpdateAll() {
+    const items = $$('#updatesList .store-item');
+    for (let i = 0; i < items.length; i++) {
+      await doUpdateOne(i);
+    }
+  }
+
+  /* ---------------- Modpack 安装 ---------------- */
+  async function doInstallModpack() {
+    if (!hasElectron) { toast('演示模式无法安装整合包'); return; }
+    if (!gameDir()) { toast('请先设置游戏目录'); return; }
+    const slug = ($('#modpackInput').value || '').trim();
+    if (!slug) { toast('请输入整合包 slug'); return; }
+    const btn = $('#installModpackBtn');
+    btn.disabled = true;
+    btn.textContent = '安装中…';
+    try {
+      const r = await L.storeInstallModpack({
+        slug, gameDir: gameDir(),
+        mc: $('#storeMc').value || '', loader: $('#storeLoader').value || ''
+      });
+      toast(`整合包「${r.name}」安装完成（${r.installed}/${r.total}）`);
+      appendLog('info', `整合包 ${r.name} v${r.version} 安装完成`);
+      $('#modpackInput').value = '';
+    } catch (e) {
+      toast('安装失败：' + (e.message || e));
+      appendLog('error', e.message || String(e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '安装整合包';
+    }
+  }
+
   /* ---------------- 皮肤 ---------------- */
   const SKIN_NAMES = {
     '01-steve-blue': '史蒂夫 · 蓝',
@@ -3068,6 +3168,10 @@ tun device error  err=rust tun error Failed to create adapter</pre>
         break;
       case 'store-search': doStoreSearch(); break;
       case 'store-install': storeInstall(id, el); break;
+      case 'store-check-updates': doCheckUpdates(); break;
+      case 'store-install-modpack': doInstallModpack(); break;
+      case 'store-update-all': doUpdateAll(); break;
+      case 'store-update-one': doUpdateOne(+id); break;
       case 'pack-toggle': togglePack(id); break;
       case 'pack-del': deletePack(id); break;
       case 'import-mod': importContent('mod'); break;
