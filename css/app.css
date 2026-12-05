@@ -683,6 +683,15 @@ button.chip.jump:hover b { color: var(--accent-text); }
 }
 .pick-row:hover { background: var(--hover); }
 .pick-row.on { background: var(--accent-soft); border-color: var(--accent-line); }
+.pick-quick {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-3);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-lg);
+}
+.pick-quick-label { font-size: var(--fs-12); color: var(--text-muted); margin-right: auto; }
 .pick-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pick-name { font-size: var(--fs-13); font-weight: 600; }
 .pick-sub { font-size: var(--fs-11); color: var(--text-muted); }

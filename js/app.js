@@ -3016,12 +3016,22 @@ tun device error  err=rust tun error Failed to create adapter</pre>
   function pickVersion() {
     if (!hasElectron) { switchPage('versions'); return; }
     const inst = installedList();
+    const mc = mcOf(state.version);
+    // 一键安装按钮：当前 MC 版本一键装 Fabric / Forge
+    let quickInstall = '';
+    if (mc && isRealMcVersion(mc)) {
+      quickInstall = `<div class="pick-quick">
+        <span class="pick-quick-label">一键安装加载器（${esc(mc)}）</span>
+        <button type="button" class="btn sm" data-act="install-fabric" data-id="${esc(mc)}">安装 Fabric</button>
+        <button type="button" class="btn sm" data-act="install-forge" data-id="${esc(mc)}">安装 Forge</button>
+      </div>`;
+    }
     if (!inst.length) {
       toast('还没有已下载的版本，先去「版本管理」下载一个');
       switchPage('versions');
       return;
     }
-    const rows = inst.map((id) => {
+    const rows = quickInstall + inst.map((id) => {
       const cur = id === state.version;
       const kind = /^fabric-loader/i.test(id) ? 'Fabric' : /^forge/i.test(id) ? 'Forge' : '官方版本';
       return `<button type="button" class="pick-row ${cur ? 'on' : ''}" data-act="use-version" data-id="${esc(id)}">
