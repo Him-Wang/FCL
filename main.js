@@ -278,6 +278,13 @@ function shortPath(p) {
   return home && s.toLowerCase().startsWith(home.toLowerCase()) ? '~' + s.slice(home.length) : s;
 }
 
+// 文件名净化：去除路径分隔符和非法字符，防止路径穿越
+function safeFileName(s) {
+  const v = String(s || '').trim();
+  if (!v) return '';
+  return v.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 200);
+}
+
 function send(channel, payload) {
   // 窗口可能已经被销毁（关闭/重开），往已销毁的 webContents 发消息会抛
   // "Object has been destroyed"，下载进度是异步的，很容易撞上
@@ -1879,30 +1886,37 @@ ipcMain.handle('pack:toggle', async (_e, req) => {
 });
 
 ipcMain.handle('pack:delete', async (_e, req) => {
-  const target = path.join(packDirOf(req.gameDir, req.type), req.name);
-  if (!fs.existsSync(target)) throw new Error('文件不存在：' + req.name);
+  const name = safeFileName(req.name);
+  if (!name) throw new Error('无效文件名');
+  const type = req.type === 'shader' ? 'shader' : 'resourcepack';
+  const target = path.join(packDirOf(req.gameDir, type), name);
+  if (!fs.existsSync(target)) throw new Error('文件不存在：' + name);
   await shell.trashItem(target);
-  if (req.type !== 'shader') {
+  if (type !== 'shader') {
     const cur = readEnabledPacks(req.gameDir);
-    if (cur.includes(req.name)) writeEnabledPacks(req.gameDir, cur.filter((n) => n !== req.name));
+    if (cur.includes(name)) writeEnabledPacks(req.gameDir, cur.filter((n) => n !== name));
   }
-  log('info', `已删除${req.type === 'shader' ? '光影' : '材质包'}：${req.name}`);
+  log('info', `已删除${type === 'shader' ? '光影' : '材质包'}：${name}`);
   return true;
 });
 
 /* ---------------- 模组（真实文件操作） ---------------- */
 ipcMain.handle('mc:mod-toggle', async (_e, req) => {
+  const name = safeFileName(req.name);
+  if (!name) throw new Error('无效模组名');
   const dir = path.join(req.gameDir, 'mods');
-  const from = path.join(dir, req.name);
-  const to = req.name.endsWith('.disabled')
-    ? path.join(dir, req.name.replace(/\.disabled$/, ''))
-    : path.join(dir, req.name + '.disabled');
+  const from = path.join(dir, name);
+  const to = name.endsWith('.disabled')
+    ? path.join(dir, name.replace(/\.disabled$/, ''))
+    : path.join(dir, name + '.disabled');
   await fspRename(from, to);
   return path.basename(to);
 });
 
 ipcMain.handle('mc:mod-delete', async (_e, req) => {
-  const target = path.join(req.gameDir, 'mods', req.name);
+  const name = safeFileName(req.name);
+  if (!name) throw new Error('无效模组名');
+  const target = path.join(req.gameDir, 'mods', name);
   await shell.trashItem(target);
   return true;
 });
@@ -2172,11 +2186,18 @@ app.on('window-all-closed', () => {
    注意：微软登录窗口必须放行 —— 它整段流程都是在 https 页面之间跳转，
    被这里拦掉就会表现为“点了微软登录没反应/白窗”。窗口创建后会给
    它的 webContents 打上 __fclAllowNav 标记。 */
+/* 只允许 http/https 交给系统浏览器，避免 file:/steam:/mailto: 等协议被页面
+   诱导打开本地文件或外部程序（渲染层内容不可全信）。 */
+function safeOpenExternal(url) {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return;
+  return shell.openExternal(url);
+}
+
 app.on('web-contents-created', (_e, contents) => {
   contents.setWindowOpenHandler(({ url }) => {
     if (contents.__fclAllowNav) return { action: 'allow' };
     try {
-      if (url && !url.startsWith('file:')) shell.openExternal(url);
+      safeOpenExternal(url);
     } catch (err) {}
     return { action: 'deny' };
   });
@@ -2201,7 +2222,7 @@ app.on('web-contents-created', (_e, contents) => {
     }
     event.preventDefault();
     try {
-      shell.openExternal(url);
+      safeOpenExternal(url);
     } catch (err) {}
   });
 });
