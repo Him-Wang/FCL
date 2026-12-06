@@ -1457,6 +1457,21 @@ ipcMain.handle('app:restart', async () => {
   return true;
 });
 
+/* 用指定路径的新 exe 重启（Feature 3：更新闭环——下载完成后一键重启到新版本） */
+ipcMain.handle('app:restart-with', async (_e, exePath) => {
+  const p = String(exePath || '');
+  if (!p || !path.isAbsolute(p) || !fs.existsSync(p)) {
+    return { ok: false, error: '无效的新版本路径' };
+  }
+  try {
+    spawn(p, [], { detached: true, stdio: 'ignore' }).unref();
+    app.exit(0);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+});
+
 /* ---------------- 背景图片 ---------------- */
 // 渲染进程用 <input type=file> 读到的 dataURL 直接存盘，绕开系统文件对话框
 ipcMain.handle('bg:save', async (_e, req) => {

@@ -9,6 +9,19 @@
   // 关闭询问弹窗是否还开着（Esc / 关闭时要把主进程那边的 pending 复位）
   let closePromptOpen = false;
 
+  // i18n
+  if (window.I18N) window.I18N.initLang();
+  const langBtn = $('#langBtn');
+  if (langBtn) {
+    langBtn.textContent = window.I18N && window.I18N.getLang() === 'en' ? '中文' : 'English';
+    langBtn.addEventListener('click', () => {
+      const next = window.I18N.setLang(window.I18N.getLang() === 'zh' ? 'en' : 'zh');
+      if (langBtn) langBtn.textContent = next === 'en' ? '中文' : 'English';
+      toast(next === 'en' ? 'Language: English' : '语言：中文', 'ok');
+      location.reload(); // 简单起见刷新页面让所有文本生效
+    });
+  }
+
   /* 未捕获错误：写到启动日志里，方便事后排查 */
   window.__fclErrorHook = true;
   window.addEventListener('error', (e) => {
@@ -347,11 +360,12 @@
       btn.textContent = '下载 ' + (p.percent || 0) + '%';
     }) : null;
     try {
-      const r = await L.downloadUpdate({ url: updateState.asset.url });
+      const r = await L.downloadUpdate({ url: updateState.asset.url, sha256: updateState.asset.sha256 || '' });
       if (r.ok) {
         toast('下载完成，已打开所在文件夹：' + r.path, 8000);
         if (L.reveal) L.reveal(r.path);
-        $('#updateHint').textContent = '新版已下载：' + r.path + '（关闭当前窗口后运行它）';
+        $('#updateHint').innerHTML = '新版已下载：' + esc(r.path) +
+          ' <button type="button" class="btn sm primary" data-act="update-restart">立即重启到新版本</button>';
       } else {
         toast('下载失败：' + r.error, 6000);
       }
@@ -362,6 +376,20 @@
       if (typeof off === 'function') off();
       btn.disabled = false;
       btn.textContent = old;
+    }
+  }
+
+  /* 下载完成后一键重启到新版本（Feature 3：更新闭环） */
+  async function restartToUpdate() {
+    if (!updateState || !updateState.asset) return;
+    try {
+      const r = await L.downloadUpdate({ url: updateState.asset.url, sha256: updateState.asset.sha256 || '' });
+      if (!r || !r.ok) { toast('下载失败：' + ((r && r.error) || '未知错误'), 6000); return; }
+      // app:restart 用新 exe 路径重启（主进程 relaunch）
+      if (L.restartWith) await L.restartWith(r.path);
+      else toast('请手动运行：' + r.path, 8000);
+    } catch (e) {
+      toast('重启失败：' + ipcMsg(e), 6000);
     }
   }
 
@@ -3176,6 +3204,12 @@ tun device error  err=rust tun error Failed to create adapter</pre>
       case 'store-install': storeInstall(id, el); break;
       case 'store-check-updates': doCheckUpdates(); break;
       case 'store-install-modpack': doInstallModpack(); break;
+      case 'modpack-search': doModpackSearch(); break;
+      case 'modpack-install': {
+        const el = e.target.closest('[data-act="modpack-install"]');
+        if (el) doInstallModpackFromBrowser(el.dataset.source, el.dataset.slug, el.dataset.title);
+        break;
+      }
       case 'store-update-all': doUpdateAll(); break;
       case 'store-update-one': doUpdateOne(+id); break;
       case 'pack-toggle': togglePack(id); break;
@@ -3206,6 +3240,7 @@ tun device error  err=rust tun error Failed to create adapter</pre>
       case 'crash-close': closeModal(); break;
       case 'check-update': checkUpdate(); break;
       case 'download-update': downloadUpdate(); break;
+      case 'update-restart': restartToUpdate(); break;
       case 'open-update-page': if (hasElectron) L.open('https://github.com/Him-Wang/FCL/releases'); break;
       case 'srv-cmd': srvCmd(); break;
       case 'srv-clear': { const b = $('#srvConsole'); if (b) b.textContent = ''; break; }
@@ -3334,6 +3369,11 @@ tun device error  err=rust tun error Failed to create adapter</pre>
       /* 服务器管理 */
       case 'server-list-refresh': renderServerList(); break;
       case 'srv-open-dir': if (hasElectron && L.open) L.open(el.dataset.dir || id); break;
+      case 'srv-sync-mods': doSyncMods(); break;
+
+      /* 数据包搜索安装 */
+      case 'datapack-search': doSearchDatapacks(); break;
+      case 'plugin-search': doSearchPlugins(); break;
 
       /* 免端口转发隧道 */
       case 'tunnel-start': doTunnelStart(); break;
@@ -3350,9 +3390,19 @@ tun device error  err=rust tun error Failed to create adapter</pre>
 
       /* 数据包 */
       case 'datapack-refresh': renderDatapacks(); break;
+      case 'datapack-install': {
+        const el = e.target.closest('[data-act="datapack-install"]');
+        if (el) doInstallKind('datapack', el.dataset.slug, el.dataset.title);
+        break;
+      }
 
       /* 插件 */
       case 'plugin-refresh': renderPlugins(); break;
+      case 'plugin-install': {
+        const el = e.target.closest('[data-act="plugin-install"]');
+        if (el) doInstallKind('plugin', el.dataset.slug, el.dataset.title);
+        break;
+      }
 
       /* 世界管理操作 */
       case 'world-open': doWorldOpen(id); break;
@@ -3617,6 +3667,84 @@ tun device error  err=rust tun error Failed to create adapter</pre>
       location.reload();
     }
   });
+
+  /* ---------------- 服务端 mods 同步（Feature 2） ---------------- */
+  async function doSyncMods() {
+    if (!hasElectron || !L.serverSyncMods) return;
+    const res = $('#srvSyncResult');
+    if (res) res.textContent = '同步中…';
+    try {
+      const gameDir = (state.paths && state.paths.gameDir) || '';
+      const mc = (state.sel && state.sel.version) || '26.3';
+      const serverDir = gameDir ? gameDir + '\\server-' + mc : '';
+      const r = await L.serverSyncMods({ clientDir: gameDir, serverDir: serverDir || undefined });
+      if (r && r.ok) {
+        if (res) res.textContent = `已复制 ${r.copied} 个，跳过 ${r.skipped} 个（服务端已有）`;
+        toast(`mods 同步完成：复制 ${r.copied}，跳过 ${r.skipped}`, 'ok');
+      } else {
+        if (res) res.textContent = '同步失败';
+        toast(`同步失败：${(r && r.error) || '未知错误'}`, 'err');
+      }
+    } catch (e) {
+      if (res) res.textContent = '同步失败';
+      toast(`同步出错：${e.message || e}`, 'err');
+    }
+  }
+
+  /* ---------------- 数据包 / 插件搜索安装（Feature 4） ---------------- */
+  function renderSearchResults(boxId, items, kind) {
+    const box = $('#' + boxId);
+    if (!box) return;
+    if (!items || !items.length) { box.innerHTML = '<p class="tip">没有找到结果</p>'; return; }
+    box.innerHTML = items.map((m) => `
+      <div class="server-item">
+        <div class="si-main">
+          <div class="si-title">${esc(m.title)} <span class="muted">· ${esc(m.author || '未知')}</span></div>
+          <div class="si-meta">${m.downloads || 0} 下载</div>
+        </div>
+        <button type="button" class="btn sm primary" data-act="${kind}-install" data-slug="${esc(m.slug)}" data-title="${esc(m.title)}">安装</button>
+      </div>`).join('');
+  }
+
+  async function doSearchDatapacks() {
+    if (!hasElectron || !L.storeSearchDatapacks) return;
+    const q = (($('#datapackSearch') || {}).value || '').trim();
+    if (!q) { toast('请输入搜索关键词', 'warn'); return; }
+    const box = $('#datapackResults');
+    if (box) box.innerHTML = '<p class="tip">搜索中…</p>';
+    try {
+      const r = await L.storeSearchDatapacks(q, 20);
+      renderSearchResults('datapackResults', (r && r.datapacks) || [], 'datapack');
+    } catch (e) { if (box) box.innerHTML = '<p class="tip">搜索失败</p>'; }
+  }
+
+  async function doSearchPlugins() {
+    if (!hasElectron || !L.storeSearchPlugins) return;
+    const q = (($('#pluginSearch') || {}).value || '').trim();
+    if (!q) { toast('请输入搜索关键词', 'warn'); return; }
+    const box = $('#pluginResults');
+    if (box) box.innerHTML = '<p class="tip">搜索中…</p>';
+    try {
+      const r = await L.storeSearchPlugins(q, 20);
+      renderSearchResults('pluginResults', (r && r.plugins) || [], 'plugin');
+    } catch (e) { if (box) box.innerHTML = '<p class="tip">搜索失败</p>'; }
+  }
+
+  async function doInstallKind(kind, slug, title) {
+    if (!hasElectron) return;
+    const mc = (state.sel && state.sel.version) || '26.3';
+    const gameDir = (state.paths && state.paths.gameDir) || '';
+    const serverDir = gameDir ? gameDir + '\\server-' + mc : '';
+    toast(`正在安装「${title}」…`);
+    try {
+      const req = { slug, serverDir: serverDir || undefined };
+      const r = kind === 'datapack'
+        ? await L.storeInstallDatapack(req)
+        : await L.storeInstallPlugin(req);
+      if (r && r.ok) toast(`「${title}」安装完成`, 'ok');
+      else toast(`安装失败：${(r && r.error) || '未知错误'}`, 'err');
+    } catch (e) { toast(`安装出错：${e.message || e}`, 'err'); }
+  }
 
   /* ---------------- 初始化 ---------------- */
   load();
@@ -3884,4 +4012,37 @@ tun device error  err=rust tun error Failed to create adapter</pre>
   // 隧道日志/状态监听
   if (hasElectron && L.onTunnelLog) L.onTunnelLog((msg) => { const el = $('#tunnelLog'); if (el) el.textContent += msg + '\n'; });
   if (hasElectron && L.onTunnelState) L.onTunnelState((s) => { if (s.url) $('#tunnelUrl').textContent = s.url; });
+
+  // --- 整合包浏览器：搜索 + 一键安装 ---
+  async function doModpackSearch() {
+    const q = ($('#modpackSearch') || {}).value || '';
+    if (!q.trim()) { toast('请输入搜索关键词', 'warn'); return; }
+    const box = $('#modpackResults');
+    if (box) box.innerHTML = '<p class="tip">搜索中…</p>';
+    try {
+      const r = await L.storeSearchModpacks(q.trim(), 25);
+      if (!r || !r.ok) { if (box) box.innerHTML = '<p class="tip">搜索失败</p>'; return; }
+      const items = [...(r.modrinth || []).map(m => ({...m, source:'Modrinth'})), ...(r.curseforge || []).map(m => ({...m, source:'CurseForge'}))];
+      if (!items.length) { if (box) box.innerHTML = '<p class="tip">没有找到整合包</p>'; return; }
+      if (box) box.innerHTML = items.map(m => `
+        <div class="modpack-item" data-slug="${esc(m.slug)}" data-source="${esc(m.source)}" data-title="${esc(m.title)}">
+          ${m.iconUrl ? `<img src="${esc(m.iconUrl)}" onerror="this.style.display='none'" />` : '<div style="width:32px;height:32px;border-radius:4px;background:var(--surface-2)"></div>'}
+          <div class="mp-info">
+            <div class="mp-title">${esc(m.title)}</div>
+            <div class="mp-meta">${esc(m.author || '未知')} · ${m.downloads || 0} 下载</div>
+          </div>
+          <span class="mp-source">${esc(m.source)}</span>
+          <button type="button" class="btn primary mp-install" data-act="modpack-install" data-slug="${esc(m.slug)}" data-source="${esc(m.source)}" data-title="${esc(m.title)}">安装</button>
+        </div>`).join('');
+    } catch (e) { if (box) box.innerHTML = '<p class="tip">搜索出错</p>'; }
+  }
+
+  async function doInstallModpackFromBrowser(source, slug, title) {
+    toast(`正在安装「${title}」…`);
+    try {
+      const r = await L.storeInstallModpack(source, slug);
+      if (r && r.ok) toast(`整合包「${title}」安装完成`, 'ok');
+      else toast(`安装失败：${(r && r.error) || '未知错误'}`, 'err');
+    } catch (e) { toast(`安装出错：${e.message || e}`, 'err'); }
+  }
 })();

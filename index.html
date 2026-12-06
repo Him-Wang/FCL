@@ -7,6 +7,7 @@
 <title>FCL</title>
 <link rel="stylesheet" href="css/tokens.css" />
 <link rel="stylesheet" href="css/app.css" />
+<script src="js/i18n.js"></script>
 </head>
 <body>
 
@@ -76,6 +77,7 @@
         <button class="nav-item" type="button" data-page="server"><svg class="ic" aria-hidden="true"><use href="#i-store"/></svg><span>开服·联机</span></button>
         <button class="nav-item" type="button" data-page="accounts"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg><span>账号管理</span></button>
         <button class="nav-item" type="button" data-page="settings"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span>设置</span></button>
+        <button class="nav-item" type="button" data-page="settings" id="langBtn" style="margin-left:auto;font-size:12px">English</button>
       </nav>
       <div class="side-foot">
         <div class="sf-row"><span>当前版本</span><b id="sideVer">-</b></div>
@@ -199,13 +201,17 @@
           </label>
           <button type="button" class="btn primary" data-act="store-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜索</button>
           <button type="button" class="btn" data-act="store-check-updates" id="checkUpdatesBtn"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>检查更新</button>
-          <select id="modpackSource" title="整合包来源" style="width:110px">
-            <option value="modrinth">Modrinth</option>
-            <option value="curseforge">CurseForge</option>
-            <option value="ftb">FTB</option>
-          </select>
-          <input id="modpackInput" type="text" placeholder="输入整合包 slug 安装" style="width:200px" />
-          <button type="button" class="btn" data-act="store-install-modpack" id="installModpackBtn">安装整合包</button>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span class="panel-title">整合包浏览器</span></div>
+          <div class="field">
+            <label>搜索整合包</label>
+            <div class="row">
+              <input id="modpackSearch" type="text" placeholder="搜索 Modrinth / CurseForge 整合包…" />
+              <button type="button" class="btn primary" data-act="modpack-search">搜索</button>
+            </div>
+          </div>
+          <div id="modpackResults" class="modpack-list"></div>
         </div>
         <div class="panel">
           <div class="list" id="storeList"></div>
@@ -465,6 +471,7 @@
           <div class="panel-head"><span class="panel-title">P2P 联机（内置 EasyTier）</span>
             <span class="srv-online" id="p2pIp">未启动</span>
           </div>
+          <p class="tip" style="margin:0 0 10px;color:var(--warn-icon,#e6a23c)">⚠ 首次启动需要管理员权限（创建虚拟网卡）。右键 FCL.exe → 以管理员身份运行即可。</p>
           <div class="form grid">
             <div class="field">
               <label>房间号</label>
@@ -585,6 +592,10 @@
             <button type="button" class="btn sm" data-act="server-list-refresh">刷新</button>
           </div>
           <div id="serverList" class="server-list"></div>
+          <div class="field-row" style="margin-top:10px">
+            <button type="button" class="btn" data-act="srv-sync-mods">同步客户端 mods 到服务端</button>
+            <span id="srvSyncResult" class="muted"></span>
+          </div>
         </div>
 
         <div class="panel">
@@ -628,6 +639,14 @@
           <div class="panel-head"><span class="panel-title">数据包</span>
             <button type="button" class="btn sm" data-act="datapack-refresh">刷新</button>
           </div>
+          <div class="field">
+            <label>搜索数据包（Modrinth）</label>
+            <div class="row">
+              <input id="datapackSearch" type="text" placeholder="搜索数据包…" />
+              <button type="button" class="btn sm" data-act="datapack-search">搜索</button>
+            </div>
+          </div>
+          <div id="datapackResults" class="server-list"></div>
           <div id="datapackList" class="server-list"></div>
         </div>
 
@@ -635,6 +654,14 @@
           <div class="panel-head"><span class="panel-title">插件</span>
             <button type="button" class="btn sm" data-act="plugin-refresh">刷新</button>
           </div>
+          <div class="field">
+            <label>搜索插件（Modrinth）</label>
+            <div class="row">
+              <input id="pluginSearch" type="text" placeholder="搜索插件…" />
+              <button type="button" class="btn sm" data-act="plugin-search">搜索</button>
+            </div>
+          </div>
+          <div id="pluginResults" class="server-list"></div>
           <div id="pluginList" class="server-list"></div>
         </div>
       </section>
@@ -800,7 +827,7 @@
             </div>
             <div class="about-main">
               <div class="about-title">FCL <span class="about-alias">FishCraftLauncher</span></div>
-              <p class="muted"><span id="aboutVersion">v1.4.8</span> · Electron 桌面版 · PCL 风格界面</p>
+              <p class="muted"><span id="aboutVersion">v—</span> · Electron 桌面版 · PCL 风格界面</p>
               <p class="muted" id="aboutEnv"></p>
 
               <div class="credits">

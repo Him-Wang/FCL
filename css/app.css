@@ -1315,3 +1315,14 @@ body {
 }
 .gl-tag.ok { background: var(--ok-soft, #dcf5e6); color: var(--ok-text, #127a44); }
 .gl-tag.bad { background: var(--err-soft, #fdecec); color: var(--err-text, #b3261e); }
+
+/* ---------------- 整合包浏览器 ---------------- */
+.modpack-list { display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.modpack-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border,#e2e8f0); border-radius:8px; cursor:pointer; transition:border-color .15s; }
+.modpack-item:hover { border-color:var(--accent,#3b82f6); }
+.modpack-item img { width:32px; height:32px; border-radius:4px; flex-shrink:0; }
+.modpack-item .mp-info { flex:1; min-width:0; }
+.modpack-item .mp-title { font-size:13px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.modpack-item .mp-meta { font-size:11px; color:var(--muted,#94a3b8); margin-top:2px; }
+.modpack-item .mp-source { font-size:10px; padding:2px 6px; border-radius:4px; background:var(--surface-2,#f1f5f9); color:var(--muted,#94a3b8); flex-shrink:0; }
+.modpack-item .mp-install { flex-shrink:0; }

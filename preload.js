@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('launcher', {
   appRoot: () => ipcRenderer.invoke('app:root'),
   setAppRoot: (req) => ipcRenderer.invoke('app:set-root', req),
   restart: () => ipcRenderer.invoke('app:restart'),
+  restartWith: (exePath) => ipcRenderer.invoke('app:restart-with', exePath),
   setTray: (v) => ipcRenderer.invoke('app:set-tray', v),
   setCloseAsk: (v) => ipcRenderer.invoke('app:set-close-ask', v),
   setCloseBehavior: (v) => ipcRenderer.invoke('app:set-close-behavior', v),
@@ -94,6 +95,7 @@ contextBridge.exposeInMainWorld('launcher', {
   serverList: () => ipcRenderer.invoke('server:list'),
   serverConsole: (dir) => ipcRenderer.invoke('server:console', dir),
   serverEditConfig: (req) => ipcRenderer.invoke('server:edit-config', req),
+  serverSyncMods: (req) => ipcRenderer.invoke('server:sync-mods', req),
   onTrayHint: (cb) => sub('tray:hint', cb),
   onAlreadyRunning: (cb) => sub('app:already-running', cb),
   onAskClose: (cb) => sub('app:ask-close', cb),
@@ -190,6 +192,12 @@ contextBridge.exposeInMainWorld('launcher', {
   skinDelete: (req) => ipcRenderer.invoke('skin:delete', req),
 
   open: (p) => ipcRenderer.invoke('shell:open', p),
+
+  storeSearchModpacks: (query, limit) => ipcRenderer.invoke('modstore:search-modpacks', query, limit),
+  storeSearchDatapacks: (query, limit) => ipcRenderer.invoke('modstore:search-datapacks', query, limit),
+  storeSearchPlugins: (query, limit) => ipcRenderer.invoke('modstore:search-plugins', query, limit),
+  storeInstallDatapack: (req) => ipcRenderer.invoke('modstore:install-datapack', req),
+  storeInstallPlugin: (req) => ipcRenderer.invoke('modstore:install-plugin', req),
 
   offProgress: () => ipcRenderer.removeAllListeners('mc:install-progress'),
   onInstallProgress: (cb) => sub('mc:install-progress', cb),
