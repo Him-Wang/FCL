@@ -198,6 +198,8 @@ contextBridge.exposeInMainWorld('launcher', {
   storeSearchPlugins: (query, limit) => ipcRenderer.invoke('modstore:search-plugins', query, limit),
   storeInstallDatapack: (req) => ipcRenderer.invoke('modstore:install-datapack', req),
   storeInstallPlugin: (req) => ipcRenderer.invoke('modstore:install-plugin', req),
+  storeSearchServerMods: (query, limit) => ipcRenderer.invoke('modstore:search-server-mods', query, limit),
+  storeInstallServerMod: (req) => ipcRenderer.invoke('modstore:install-server-mod', req),
 
   offProgress: () => ipcRenderer.removeAllListeners('mc:install-progress'),
   onInstallProgress: (cb) => sub('mc:install-progress', cb),

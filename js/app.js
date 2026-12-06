@@ -3370,6 +3370,12 @@ tun device error  err=rust tun error Failed to create adapter</pre>
       case 'server-list-refresh': renderServerList(); break;
       case 'srv-open-dir': if (hasElectron && L.open) L.open(el.dataset.dir || id); break;
       case 'srv-sync-mods': doSyncMods(); break;
+      case 'server-mod-search': doSearchServerMods(); break;
+      case 'server-mod-install': {
+        const el = e.target.closest('[data-act="server-mod-install"]');
+        if (el) doInstallServerMod(el.dataset.slug, el.dataset.title);
+        break;
+      }
 
       /* 数据包搜索安装 */
       case 'datapack-search': doSearchDatapacks(); break;
@@ -3688,6 +3694,44 @@ tun device error  err=rust tun error Failed to create adapter</pre>
     } catch (e) {
       if (res) res.textContent = '同步失败';
       toast(`同步出错：${e.message || e}`, 'err');
+    }
+  }
+
+  /* ---------------- 服务端模组搜索安装（GileaLauncher 模式） ---------------- */
+  async function doSearchServerMods() {
+    if (!hasElectron || !L.storeSearchServerMods) return;
+    const q = (($('#serverModSearch') || {}).value || '').trim();
+    const box = $('#serverModResults');
+    if (box) box.innerHTML = '<p class="tip">搜索中…</p>';
+    try {
+      const r = await L.storeSearchServerMods(q, 20);
+      if (r && r.ok) {
+        renderSearchResults('serverModResults', r.mods, 'server-mod');
+      } else {
+        if (box) box.innerHTML = '<p class="tip">搜索失败：' + esc((r && r.error) || '未知错误') + '</p>';
+      }
+    } catch (e) {
+      if (box) box.innerHTML = '<p class="tip">搜索出错：' + esc(e.message || e) + '</p>';
+    }
+  }
+
+  async function doInstallServerMod(slug, title) {
+    if (!hasElectron || !L.storeInstallServerMod) return;
+    if (!slug) return;
+    toast(`正在安装服务端模组「${title || slug}」…`, 'info');
+    try {
+      const gameDir = (state.paths && state.paths.gameDir) || '';
+      const mc = (state.sel && state.sel.version) || '26.3';
+      const serverDir = gameDir ? gameDir + '\\server-' + mc : '';
+      const r = await L.storeInstallServerMod({ slug, serverDir: serverDir || undefined });
+      if (r && r.ok) {
+        toast(`服务端模组「${title || slug}」已安装到 ${r.path}`, 'ok');
+        renderServerList();
+      } else {
+        toast(`安装失败：${(r && r.error) || '未知错误'}`, 'err');
+      }
+    } catch (e) {
+      toast(`安装出错：${e.message || e}`, 'err');
     }
   }
 

@@ -592,6 +592,14 @@
             <button type="button" class="btn sm" data-act="server-list-refresh">刷新</button>
           </div>
           <div id="serverList" class="server-list"></div>
+          <div class="field" style="margin-top:10px">
+            <label>搜索服务端模组（Modrinth）</label>
+            <div class="row">
+              <input id="serverModSearch" type="text" placeholder="搜索服务端专属模组…" />
+              <button type="button" class="btn sm" data-act="server-mod-search">搜索</button>
+            </div>
+          </div>
+          <div id="serverModResults" class="server-list"></div>
           <div class="field-row" style="margin-top:10px">
             <button type="button" class="btn" data-act="srv-sync-mods">同步客户端 mods 到服务端</button>
             <span id="srvSyncResult" class="muted"></span>
